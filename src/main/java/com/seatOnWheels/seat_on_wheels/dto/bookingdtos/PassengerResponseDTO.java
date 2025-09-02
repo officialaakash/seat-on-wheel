@@ -1,10 +1,12 @@
-package com.seatOnWheels.seat_on_wheels.dto.response;
+package com.seatOnWheels.seat_on_wheels.dto.bookingdtos;
 
 import com.seatOnWheels.seat_on_wheels.entity.SeatPosition;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
 
 @Data
 @Builder
@@ -19,5 +21,6 @@ public class PassengerResponseDTO {
     private String gender;
 
     private SeatPosition seat;
+
 }
 

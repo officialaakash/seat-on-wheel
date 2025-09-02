@@ -1,10 +1,9 @@
 package com.seatOnWheels.seat_on_wheels.exception;
 
-import com.seatOnWheels.seat_on_wheels.dto.response.ErrorResponseDTO;
+import com.seatOnWheels.seat_on_wheels.dto.commondtos.ErrorResponseDTO;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -38,7 +37,8 @@ public class GlobalExceptionHandler {
         ErrorResponseDTO errorResponse = new ErrorResponseDTO(
                 HttpStatus.BAD_REQUEST.value(),
                 "Missing request parameter: " + ex.getParameterName(),
-                null
+                null,
+                LocalDateTime.now()
         );
 
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
@@ -50,23 +50,31 @@ public class GlobalExceptionHandler {
         ErrorResponseDTO errorResponse = new ErrorResponseDTO(
                 HttpStatus.BAD_REQUEST.value(),
                 BAD_REQUEST,
-                ex.getMessage()
+                ex.getMessage(),
+                LocalDateTime.now()
         );
 
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
     // Handle unauthorized access (AccessDeniedException)
-    @ExceptionHandler(AccessDeniedException.class)
+    @ExceptionHandler(com.seatOnWheels.seat_on_wheels.exception.AccessDeniedException.class)
     public ResponseEntity<ErrorResponseDTO> handleAccessDeniedException(AccessDeniedException ex) {
+
+        String message = "Access Denied: " + ex.getMessage();
+
         ErrorResponseDTO errorResponse = new ErrorResponseDTO(
                 HttpStatus.FORBIDDEN.value(),
-                FORBIDDEN  + ex.getMessage(),
-                null
+                message,
+                null,
+                LocalDateTime.now()
         );
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.FORBIDDEN);
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(errorResponse);
     }
+
 
     // Handle generic exceptions (internal server errors)
     @ExceptionHandler(Exception.class)
@@ -74,7 +82,8 @@ public class GlobalExceptionHandler {
         ErrorResponseDTO errorResponse = new ErrorResponseDTO(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 INTERNAL_SERVER_ERROR,
-                ex.getMessage()
+                ex.getMessage(),
+                LocalDateTime.now()
         );
 
         return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);

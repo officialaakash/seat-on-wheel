@@ -17,6 +17,8 @@ import java.util.UUID;
 public class Owner extends TenantAware {
 
     @Id
+    @GeneratedValue
+    @GenericGenerator(name = "uuid2", strategy = "uuid2")
     @Column(columnDefinition = "UUID", updatable = false, nullable = false)
     private UUID id;
 

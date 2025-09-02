@@ -1,4 +1,4 @@
-package com.seatOnWheels.seat_on_wheels.dto.request;
+package com.seatOnWheels.seat_on_wheels.dto.bookingdtos;
 
 import com.seatOnWheels.seat_on_wheels.entity.SeatPosition;
 import jakarta.validation.constraints.Min;
@@ -18,7 +18,6 @@ public class PassengerRequestDTO {
 
     private String gender;
 
-    @NotNull(message = "Seat is required")
-    private SeatPosition seat;
+   private String seatCode;
 }
 

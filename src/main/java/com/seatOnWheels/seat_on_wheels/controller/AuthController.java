@@ -1,8 +1,8 @@
 package com.seatOnWheels.seat_on_wheels.controller;
 
-import com.seatOnWheels.seat_on_wheels.dto.response.AuthResponseDTO;
-import com.seatOnWheels.seat_on_wheels.dto.request.UserLoginRequestDTO;
-import com.seatOnWheels.seat_on_wheels.dto.request.UserSignupRequestDTO;
+import com.seatOnWheels.seat_on_wheels.dto.authdtos.AuthResponseDTO;
+import com.seatOnWheels.seat_on_wheels.dto.authdtos.UserLoginRequestDTO;
+import com.seatOnWheels.seat_on_wheels.dto.authdtos.UserSignupRequestDTO;
 import com.seatOnWheels.seat_on_wheels.enums.UserRole;
 import com.seatOnWheels.seat_on_wheels.service.interfaces.AuthService;
 import lombok.RequiredArgsConstructor;

@@ -1,7 +1,7 @@
 package com.seatOnWheels.seat_on_wheels.controller;
 
-import com.seatOnWheels.seat_on_wheels.dto.request.SeatConfigRequestDTO;
-import com.seatOnWheels.seat_on_wheels.dto.response.SeatConfigResponseDTO;
+import com.seatOnWheels.seat_on_wheels.dto.cardtos.SeatConfigRequestDTO;
+import com.seatOnWheels.seat_on_wheels.dto.cardtos.SeatConfigResponseDTO;
 import com.seatOnWheels.seat_on_wheels.service.interfaces.SeatConfigService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -18,11 +18,12 @@ public class SeatConfigController {
 
     private SeatConfigService seatConfigService;
 
-    @PostMapping()
+    @PostMapping("/{carId}")
     public ResponseEntity<SeatConfigResponseDTO> createOrUpdateSeatConfig(
+            @PathVariable UUID carId,
             @Valid  @RequestBody SeatConfigRequestDTO seatConfigRequestDTO
             ){
-        return new ResponseEntity<SeatConfigResponseDTO>(seatConfigService.createOrUpdateSeatConfig(seatConfigRequestDTO),HttpStatus.CREATED);
+        return new ResponseEntity<SeatConfigResponseDTO>(seatConfigService.createOrUpdateSeatConfig(seatConfigRequestDTO,carId),HttpStatus.CREATED);
     }
 
 
@@ -32,8 +33,5 @@ public class SeatConfigController {
     ){
         return ResponseEntity.ok(seatConfigService.getSeatConfig(carId));
     }
-
-
-
 
 }

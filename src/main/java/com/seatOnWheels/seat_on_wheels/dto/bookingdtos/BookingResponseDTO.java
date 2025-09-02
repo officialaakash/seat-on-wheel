@@ -1,4 +1,4 @@
-package com.seatOnWheels.seat_on_wheels.dto.response;
+package com.seatOnWheels.seat_on_wheels.dto.bookingdtos;
 
 import com.seatOnWheels.seat_on_wheels.entity.SeatPosition;
 import com.seatOnWheels.seat_on_wheels.enums.BookingStatus;
@@ -44,4 +44,6 @@ public class BookingResponseDTO {
 
     private BookingStatus status;
     private LocalDateTime bookingTime;
+
+
 }

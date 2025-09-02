@@ -1,176 +1,187 @@
 package com.seatOnWheels.seat_on_wheels.service.implementations;
 
-import com.seatOnWheels.seat_on_wheels.config.ModelMapperConfig;
-import com.seatOnWheels.seat_on_wheels.dto.request.BookingRequestDTO;
-import com.seatOnWheels.seat_on_wheels.dto.request.PassengerRequestDTO;
-import com.seatOnWheels.seat_on_wheels.dto.response.BookingResponseDTO;
-import com.seatOnWheels.seat_on_wheels.dto.response.PaginatedResponseDTO;
+
+
+import com.seatOnWheels.seat_on_wheels.dto.bookingdtos.OfflineBookingRequest;
+import com.seatOnWheels.seat_on_wheels.dto.bookingdtos.OnlineBookingRequest;
+import com.seatOnWheels.seat_on_wheels.dto.bookingdtos.PassengerRequest;
 import com.seatOnWheels.seat_on_wheels.entity.*;
-import com.seatOnWheels.seat_on_wheels.enums.BookingStatus;
-import com.seatOnWheels.seat_on_wheels.exception.BadRequestException;
+import com.seatOnWheels.seat_on_wheels.enums.*;
 import com.seatOnWheels.seat_on_wheels.exception.ResourceNotFoundException;
 import com.seatOnWheels.seat_on_wheels.repository.*;
 import com.seatOnWheels.seat_on_wheels.service.interfaces.BookingService;
-import com.seatOnWheels.seat_on_wheels.util.PaginationUtil;
 import jakarta.transaction.Transactional;
-import org.modelmapper.ModelMapper;
-import org.springframework.context.annotation.Role;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.security.access.prepost.PreAuthorize;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.seatOnWheels.seat_on_wheels.enums.UserRole.CAR_OWNER;
-import static com.seatOnWheels.seat_on_wheels.enums.UserRole.CUSTOMER;
-import static com.seatOnWheels.seat_on_wheels.util.Constants.*;
+import static com.seatOnWheels.seat_on_wheels.util.Constants.CUSTOMER_ROLE;
+import static com.seatOnWheels.seat_on_wheels.util.Constants.TRIP_ENTITY;
 
 @Service
+@RequiredArgsConstructor
 public class BookingServiceImpl implements BookingService {
 
-    private final BookingRepository bookingRepository;
-    private final  CustomerRepository customerRepository;
-    private final CarRepository carRepository;
-    private final TripRepository tripRepository;
-    private final ModelMapper modelMapper;
-    private final SeatConfigRepository seatConfigRepository;
+    private final TripRepository tripRepo;
+    private final CustomerRepository customerRepo;
+    private final OwnerRepository ownerRepo;
+    private final TripSeatRepository tripSeatRepo;
+    private final BookingRepository bookingRepo;
+    private final PassengerRepository passengerRepo;
+    private final PaymentRepository paymentRepo;
 
-    public BookingServiceImpl(BookingRepository bookingRepository, CustomerRepository
-            customerRepository, CarRepository carRepository, TripRepository tripRepository, ModelMapperConfig modelMapper,SeatConfigRepository seatConfigRepository) {
-        this.bookingRepository = bookingRepository;
-        this.customerRepository = customerRepository;
-        this.carRepository = carRepository;
-        this.tripRepository = tripRepository;
-        this.modelMapper = modelMapper.modelMapper();
-        this.seatConfigRepository = seatConfigRepository;
-    }
-
-    @Override
     @Transactional
-    public BookingResponseDTO createBooking(BookingRequestDTO requestDTO, UUID customerId) {
+    public Booking createCustomerBooking(OnlineBookingRequest req) {
+        bookingRepo.findByIdempotencyKey(req.idempotencyKey()).ifPresent(b -> {
+            throw new IllegalStateException("Duplicate booking attempt (Idempotency-Key)");
+        });
 
-        Trip trip = tripRepository.findById(requestDTO.getTripId())
-                .orElseThrow(() -> new ResourceNotFoundException(TRIP_ENTITY, "id", requestDTO.getTripId()));
+        Trip trip = tripRepo.findById(req.tripId()).orElseThrow(() -> new ResourceNotFoundException(TRIP_ENTITY,"id", req.tripId()));
 
-        Customer customer =  customerRepository.findById(customerId)
-                .orElseThrow(() -> new ResourceNotFoundException(CUSTOMER_ROLE, "id", customerId));
+        Customer customer = customerRepo.findById(req.customerId()).orElseThrow(() -> new ResourceNotFoundException(CUSTOMER_ROLE,"id", req.customerId()));
 
-        List<SeatPosition> requestedSeats = requestDTO.getPassengers().stream()
-                .map(PassengerRequestDTO::getSeat)
-                .toList();
+        List<String> seatCodes = req.passengers().stream().map(PassengerRequest::seatCode).toList();
 
-        if (requestedSeats.isEmpty()) {
-            throw new BadRequestException("At least one seat must be selected");
+
+        List<TripSeat> seats = tripSeatRepo.lockSeats(req.tripId(), seatCodes);
+        if (seats.size() != seatCodes.size()) throw new IllegalStateException("Some seats not found for this trip");
+        for (TripSeat s : seats) {
+            if (!s.isAvailable()) throw new IllegalStateException("Seat already taken: " + s.getSeatCode());
+            s.setAvailable(false);
         }
 
-        Set<SeatPosition> uniqueSeats = new HashSet<>(requestedSeats);
-        if (uniqueSeats.size() != requestedSeats.size()) {
-            throw new BadRequestException("Duplicate seat selections are not allowed");
-        }
-
-        SeatConfig seatConfig = seatConfigRepository.findByCarId(trip.getCar().getId())
-                .orElseThrow(() -> new ResourceNotFoundException("SeatConfig", "carId", trip.getCar().getId()));
-
-        for (SeatPosition seat : requestedSeats) {
-            boolean isValidSeat = seatConfig.getActiveSeats().stream()
-                    .anyMatch(active -> active.equals(seat) && Boolean.TRUE.equals(active.isAvailable()));
-
-            if (!isValidSeat) {
-                throw new BadRequestException("Seat " + seat.getSeatCode() + " is already booked");
-            }
-        }
-
-        if (trip.getAvailableSeats() < requestedSeats.size()) {
-            throw new BadRequestException("Not enough seats available");
-        }
-
-
-        double totalAmount = requestedSeats.size() * trip.getPricePerSeat();
-
-        Set<String> seatCodes = requestedSeats.stream()
-                .map(SeatPosition::getSeatCode)
-                .collect(Collectors.toSet());
+        double total = seats.size() * trip.getPricePerSeat();
 
         Booking booking = Booking.builder()
-                .bookingTime(LocalDateTime.now())
-                .bookedSeats(new HashSet<>(seatCodes))
-                .customer(customer)
                 .trip(trip)
-                .totalAmount(totalAmount)
-                .status(BookingStatus.CONFIRMED)
+                .customer(customer)
+                .bookedBy(BookedBy.CUSTOMER)
+                .status(BookingStatus.PENDING)
+                .paymentStatus(PaymentStatus.PENDING)
+                .paymentMode(PaymentMode.GATEWAY)
+                .totalAmount(total)
+                .idempotencyKey(req.idempotencyKey())
                 .build();
+        bookingRepo.saveAndFlush(booking);
 
-        List<Passenger> passengers = requestDTO.getPassengers().stream()
-                .map(p -> {
-                    Passenger passenger = modelMapper.map(p, Passenger.class);
-                    passenger.setBooking(booking);
-                    return passenger;
-                })
-                .toList();
+        Map<String, TripSeat> byCode = seats.stream().collect(Collectors.toMap(TripSeat::getSeatCode, s -> s));
+        List<Passenger> passengers = new ArrayList<>();
+        for (PassengerRequest pr : req.passengers()) {
+            Passenger p = Passenger.builder()
+                    .name(pr.name())
+                    .age(pr.age())
+                    .gender(pr.gender())
+                    .tripSeat(byCode.get(pr.seatCode()))
+                    .booking(booking)
+                    .build();
+            passengers.add(p);
+        }
+        passengerRepo.saveAll(passengers);
 
-        booking.setPassengers(passengers);
+        Payment payment = Payment.builder()
+                .booking(booking)
+                .status(PaymentStatus.PENDING)
+                .mode(PaymentMode.GATEWAY)
+                .amount(total)
+                .build();
+        paymentRepo.save(payment);
 
-        requestedSeats.forEach(seat -> seat.setAvailable(false));
-        trip.setAvailableSeats(trip.getAvailableSeats() - requestedSeats.size());
-
-        seatConfigRepository.save(seatConfig);
-        tripRepository.save(trip);
-        Booking savedBooking = bookingRepository.save(booking);
-
-        return modelMapper.map(savedBooking, BookingResponseDTO.class);
+        return booking;
     }
 
+    // OWNER OFFLINE BOOKING (Cash now or later)
+    @Transactional
+    public Booking createOwnerBooking(OfflineBookingRequest req) {
+        bookingRepo.findByIdempotencyKey(req.idempotencyKey()).ifPresent(b -> {
+            throw new IllegalStateException("Duplicate booking attempt (Idempotency-Key)");
+        });
 
-    @Override
-    public PaginatedResponseDTO<BookingResponseDTO> getBookingsByCustomer(Integer pageNumber, Integer pageSize, String sortBy,UUID customerId) {
-        Pageable pageable = PageRequest.of(pageNumber, pageSize, Sort.by(sortBy));
-        Customer customer = customerRepository.findById(customerId).orElseThrow(()->
-                new ResourceNotFoundException(CUSTOMER_ROLE,"id",customerId));
+        Trip trip = tripRepo.findById(req.tripId()).orElseThrow(() -> new NoSuchElementException("Trip not found"));
+        Owner owner = ownerRepo.findById(req.ownerId()).orElseThrow(() -> new NoSuchElementException("Owner not found"));
 
-        Page<Booking> bookingPage = bookingRepository.findByCustomerId(customer.getId(),pageable);
+        List<String> seatCodes = req.passengers().stream().map(PassengerRequest::seatCode).toList();
 
-        List<BookingResponseDTO>  data = bookingPage.getContent().stream().map(booking -> modelMapper.map(booking, BookingResponseDTO.class)).toList();
+        List<TripSeat> seats = tripSeatRepo.lockSeats(req.tripId(), seatCodes); // DB row locks[6][12][17][19]
+        if (seats.size() != seatCodes.size()) throw new IllegalStateException("Some seats not found");
+        for (TripSeat s : seats) {
+            if (!s.isAvailable()) throw new IllegalStateException("Seat already taken: " + s.getSeatCode());
+            s.setAvailable(false);
+        }
 
-        return PaginationUtil.createPaginatedResponse(bookingPage,data);
+        double total = seats.size() * trip.getPricePerSeat();
+
+        Booking booking = Booking.builder()
+                .trip(trip)
+                .bookedBy(BookedBy.OWNER)
+                .paymentMode(PaymentMode.CASH)
+                .paymentStatus(req.cashCollectedNow() ? PaymentStatus.PAID : PaymentStatus.PENDING)
+                .status(req.cashCollectedNow() ? BookingStatus.CONFIRMED : BookingStatus.PENDING)
+                .totalAmount(total)
+                .idempotencyKey(req.idempotencyKey())
+                .build();
+        bookingRepo.saveAndFlush(booking);
+
+        Map<String, TripSeat> byCode = seats.stream().collect(Collectors.toMap(TripSeat::getSeatCode, s -> s));
+        List<Passenger> passengers = new ArrayList<>();
+        for (PassengerRequest pr : req.passengers()) {
+            Passenger p = Passenger.builder()
+                    .name(pr.name())
+                    .age(pr.age())
+                    .gender(pr.gender())
+                    .tripSeat(byCode.get(pr.seatCode()))
+                    .booking(booking)
+                    .build();
+            passengers.add(p);
+        }
+        passengerRepo.saveAll(passengers);
+
+        Payment payment = Payment.builder()
+                .booking(booking)
+                .mode(PaymentMode.CASH)
+                .amount(total)
+                .status(req.cashCollectedNow() ? PaymentStatus.PAID : PaymentStatus.PENDING)
+                .reference(req.cashCollectedNow() ? ("CASH-" + booking.getId()) : ("CASH-PENDING-" + booking.getId()))
+                .build();
+        paymentRepo.save(payment);
+
+        return booking;
     }
 
-    @Override
-    public PaginatedResponseDTO<BookingResponseDTO> getBookingsForOwner(
-            Integer pageNumber,
-            Integer pageSize,
-            String sortBy,
-            UUID ownerId) {
+    // OWNER marks cash collected later
+    @Transactional
+    public Booking markCashCollected(UUID bookingId) {
+        Booking booking = bookingRepo.findById(bookingId).orElseThrow(() -> new NoSuchElementException("Booking not found"));
+        if (booking.getPaymentMode() != PaymentMode.CASH) throw new IllegalStateException("Not a cash booking");
+        if (booking.getStatus() == BookingStatus.CANCELLED) throw new IllegalStateException("Booking is cancelled");
+        if (booking.getPaymentStatus() == PaymentStatus.PAID) return booking; // idempotent
 
-        Pageable pageable = PageRequest.of(pageNumber, pageSize, Sort.by(sortBy));
+        List<Payment> payments = paymentRepo.findByBookingId(bookingId);
+        Payment cash = payments.stream()
+                .filter(p -> p.getMode() == PaymentMode.CASH)
+                .findFirst().orElseThrow(() -> new IllegalStateException("Payment record missing"));
+        cash.setStatus(PaymentStatus.PAID);
+        cash.setReference("CASH-" + booking.getId());
+        paymentRepo.save(cash);
 
-         customerRepository.findById(ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException(OWNER_ROLE, "id", ownerId));
-
-        List<UUID> carIds = carRepository.findByOwnerId(ownerId).stream()
-                .map(Car::getId)
-                .toList();
-
-        List<UUID> tripIds = tripRepository.findByCarIdIn(carIds).stream()
-                .map(Trip::getId)
-                .toList();
-
-
-
-        Page<Booking> bookingPage = bookingRepository.findByTripIdIn(tripIds, pageable);
-
-        List<BookingResponseDTO> data = bookingPage.getContent().stream()
-                .map(booking -> modelMapper.map(booking, BookingResponseDTO.class))
-                .toList();
-
-        return PaginationUtil.createPaginatedResponse(bookingPage, data);
+        booking.setPaymentStatus(PaymentStatus.PAID);
+        booking.setStatus(BookingStatus.CONFIRMED);
+        return bookingRepo.save(booking);
     }
 
+    // Cancel booking and release seats
+    @Transactional
+    public Booking cancelBooking(UUID bookingId) {
+        Booking booking = bookingRepo.findById(bookingId).orElseThrow(() -> new NoSuchElementException("Booking not found"));
+        if (booking.getStatus() == BookingStatus.CANCELLED) return booking;
+
+        // Release seats
+        for (Passenger p : booking.getPassengers()) {
+            TripSeat seat = p.getTripSeat();
+            seat.setAvailable(true);
+        }
+        booking.setStatus(BookingStatus.CANCELLED);
+        return bookingRepo.save(booking);
+    }
 }

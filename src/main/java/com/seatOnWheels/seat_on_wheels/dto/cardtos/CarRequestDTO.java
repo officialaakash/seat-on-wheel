@@ -1,4 +1,4 @@
-package com.seatOnWheels.seat_on_wheels.dto.request;
+package com.seatOnWheels.seat_on_wheels.dto.cardtos;
 
 import jakarta.persistence.Column;
 import jakarta.validation.constraints.*;
@@ -11,15 +11,17 @@ import lombok.Data;
 public class CarRequestDTO {
 
     @NotBlank
+    @NotNull(message = "Brand name can not be null")
     private String brand;
 
     @NotBlank
+    @NotNull(message = "model can not be null")
     private String model;
 
     @Column(unique = true,nullable = false)
     private String vehicleNumber;
 
-    @NotNull
+    @NotNull(message = "total seats can not be null")
     private Integer totalSeats;
 
     @NotBlank(message = "Please enter mobile no")

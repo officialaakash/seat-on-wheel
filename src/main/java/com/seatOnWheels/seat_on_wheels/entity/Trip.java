@@ -1,11 +1,16 @@
 package com.seatOnWheels.seat_on_wheels.entity;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.seatOnWheels.seat_on_wheels.tenant.TenantAware;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.GenericGenerator;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.UUID;
 
@@ -16,6 +21,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@EntityListeners(AuditingEntityListener.class)
 public class Trip extends TenantAware{
 
     @Id
@@ -31,6 +37,7 @@ public class Trip extends TenantAware{
     private String dropLocation;
 
     private LocalDate travelDate;
+
     private LocalTime travelTime;
 
     private Double pricePerSeat;
@@ -39,5 +46,11 @@ public class Trip extends TenantAware{
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "car_id", nullable = false)
     private Car car;
+
+    @CreatedDate
+    private LocalDateTime createdAt;
+
+    @CreatedBy
+    private String createdBy;
 
 }

@@ -1,6 +1,6 @@
 package com.seatOnWheels.seat_on_wheels.util;
 
-import com.seatOnWheels.seat_on_wheels.dto.response.PaginatedResponseDTO;
+import com.seatOnWheels.seat_on_wheels.dto.commondtos.PaginatedResponseDTO;
 import org.springframework.data.domain.Page;
 
 import java.util.Collections;

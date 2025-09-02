@@ -14,7 +14,7 @@ import java.util.UUID;
 @Builder
 @AllArgsConstructor
 @RequiredArgsConstructor
-public class Customer{
+public class Customer {
 
     @Id
     @GeneratedValue

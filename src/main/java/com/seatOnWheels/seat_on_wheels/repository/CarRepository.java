@@ -13,7 +13,7 @@ public interface CarRepository extends JpaRepository<Car, UUID> {
 
     Page<Car> findAll(Pageable pageable);
     List<Car> findByOwnerId(UUID ownerId);
-    Page<Car> findByOwnerId(UUID ownerID, Pageable pageable);
+    Page<Car> findByTenantId(UUID tenantId, Pageable pageable);
     boolean existsByVehicleNumber(String vehicleNumber);
 
 }

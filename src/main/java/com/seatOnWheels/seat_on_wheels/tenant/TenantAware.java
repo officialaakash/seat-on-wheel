@@ -2,6 +2,7 @@ package com.seatOnWheels.seat_on_wheels.tenant;
 
 
 import jakarta.persistence.Column;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.MappedSuperclass;
 import lombok.Builder;
 import lombok.Data;

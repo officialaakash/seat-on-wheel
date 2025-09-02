@@ -1,4 +1,4 @@
-package com.seatOnWheels.seat_on_wheels.dto.request;
+package com.seatOnWheels.seat_on_wheels.dto.authdtos;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

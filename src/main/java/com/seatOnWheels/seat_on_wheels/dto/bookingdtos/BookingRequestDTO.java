@@ -1,11 +1,8 @@
-package com.seatOnWheels.seat_on_wheels.dto.request;
+package com.seatOnWheels.seat_on_wheels.dto.bookingdtos;
 
-import com.seatOnWheels.seat_on_wheels.entity.Passenger;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-import org.springframework.security.core.parameters.P;
 
 import java.util.List;
 import java.util.UUID;

@@ -1,8 +1,8 @@
 package com.seatOnWheels.seat_on_wheels.service.implementations;
 
-import com.seatOnWheels.seat_on_wheels.dto.response.AuthResponseDTO;
-import com.seatOnWheels.seat_on_wheels.dto.request.UserLoginRequestDTO;
-import com.seatOnWheels.seat_on_wheels.dto.request.UserSignupRequestDTO;
+import com.seatOnWheels.seat_on_wheels.dto.authdtos.AuthResponseDTO;
+import com.seatOnWheels.seat_on_wheels.dto.authdtos.UserLoginRequestDTO;
+import com.seatOnWheels.seat_on_wheels.dto.authdtos.UserSignupRequestDTO;
 import com.seatOnWheels.seat_on_wheels.entity.Customer;
 import com.seatOnWheels.seat_on_wheels.entity.Owner;
 import com.seatOnWheels.seat_on_wheels.enums.UserRole;
@@ -59,15 +59,14 @@ public class AuthServiceImpl implements AuthService {
             throw new RuntimeException("Email already in use");
         }
 
-        UUID id = UUID.randomUUID();
+
         Owner owner = Owner.builder()
                 .name(dto.getName())
                 .email(dto.getEmail())
-                .id(id)
                 .mobileNumber(dto.getMobNo())
                 .password(passwordEncoder.encode(dto.getPassword()))
                 .build();
-        owner.setTenantId(id);
+        owner.setTenantId(UUID.randomUUID());
         ownerRepository.save(owner);
     }
 
@@ -95,7 +94,6 @@ public class AuthServiceImpl implements AuthService {
 
         CustomUserDetails userDetails = CustomUserDetails.fromOwner(owner);
         String token = jwtTokenProvider.generateToken(userDetails);
-        System.out.println("DV" + owner.getTenantId());
         return AuthResponseDTO.builder()
                 .userId(owner.getId())
                 .name(owner.getName())

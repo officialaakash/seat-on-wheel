@@ -1,13 +1,14 @@
 package com.seatOnWheels.seat_on_wheels.controller;
 
-import com.seatOnWheels.seat_on_wheels.dto.request.BookingRequestDTO;
-import com.seatOnWheels.seat_on_wheels.dto.response.BookingResponseDTO;
-import com.seatOnWheels.seat_on_wheels.dto.response.PaginatedResponseDTO;
+import com.seatOnWheels.seat_on_wheels.dto.bookingdtos.*;
+import com.seatOnWheels.seat_on_wheels.dto.commondtos.PaginatedResponseDTO;
+import com.seatOnWheels.seat_on_wheels.entity.Booking;
 import com.seatOnWheels.seat_on_wheels.security.CustomUserDetails;
 import com.seatOnWheels.seat_on_wheels.service.interfaces.BookingService;
+import com.seatOnWheels.seat_on_wheels.service.interfaces.PaymentService;
 import jakarta.validation.Valid;
-import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,42 +21,40 @@ import static com.seatOnWheels.seat_on_wheels.util.Constants.*;
 
 @RestController
 @RequestMapping("/api/v1/booking")
-@NoArgsConstructor
+@RequiredArgsConstructor
 public class BookingController {
 
-    @Autowired
-    public BookingController(BookingService bookingService) {
-        this.bookingService = bookingService;
+    private final BookingService bookingService;
+    private final PaymentService paymentService;
+
+    @PostMapping("/online")
+    public ResponseEntity<Booking> createOnline(@RequestBody OnlineBookingRequest req,
+                                                @RequestHeader("Idempotency-Key") String key) {
+        OnlineBookingRequest enriched = new OnlineBookingRequest(req.tripId(), req.customerId(), req.passengers(), key);
+        return ResponseEntity.ok(bookingService.createCustomerBooking(enriched));
     }
 
-    private BookingService bookingService;
-
-    @PostMapping
-    public ResponseEntity<BookingResponseDTO> createBooking(@Valid @RequestBody BookingRequestDTO bookingRequestDTO,
-    @AuthenticationPrincipal CustomUserDetails userDetails){
-        UUID customerId = userDetails.getId();
-        return new ResponseEntity<BookingResponseDTO>(bookingService.createBooking(bookingRequestDTO,customerId),HttpStatus.CREATED);
+    @PostMapping("/offline")
+    public ResponseEntity<Booking> createOffline(@RequestBody OfflineBookingRequest req,
+                                                 @RequestHeader("Idempotency-Key") String key) {
+        OfflineBookingRequest enriched = new OfflineBookingRequest(req.tripId(), req.ownerId(), req.passengers(), req.cashCollectedNow(), key);
+        return ResponseEntity.ok(bookingService.createOwnerBooking(enriched));
     }
 
-    @GetMapping("/customer")
-    public ResponseEntity<PaginatedResponseDTO<BookingResponseDTO>> getBookingByCustomer(
-            @RequestParam(defaultValue = DEFAULT_PAGE_NUMBER ) Integer pageNumber,
-            @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) Integer pageSize,
-            @RequestParam(defaultValue = DEFAULT_SORT_BY) String sortBy,
-            @AuthenticationPrincipal CustomUserDetails userDetails){
-        UUID customerId = userDetails.getId();
-        return  ResponseEntity.ok(bookingService.getBookingsByCustomer(pageNumber,pageSize,sortBy,customerId));
+    @PostMapping("/{id}/cash-collected")
+    public ResponseEntity<Booking> cashCollected(@PathVariable UUID id) {
+        return ResponseEntity.ok(bookingService.markCashCollected(id));
     }
 
-    @GetMapping("/owner")
-    private ResponseEntity<PaginatedResponseDTO<BookingResponseDTO>> getBookingForOwner(
-            @RequestParam(defaultValue = DEFAULT_PAGE_NUMBER ) Integer pageNumber,
-            @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) Integer pageSize,
-            @RequestParam(defaultValue = DEFAULT_SORT_BY) String sortBy,
-            @AuthenticationPrincipal CustomUserDetails userDetails) {
-
-        UUID ownerId = userDetails.getId();
-        return ResponseEntity.ok(bookingService.getBookingsForOwner(pageNumber,pageSize,sortBy,ownerId));
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<Booking> cancel(@PathVariable UUID id) {
+        return ResponseEntity.ok(bookingService.cancelBooking(id));
     }
+
+    @PostMapping("/{id}/payments/gateway/intent")
+    public ResponseEntity<PaymentIntentResponse> createIntent(@PathVariable UUID id) {
+        return ResponseEntity.ok(paymentService.createGatewayIntent(id));
+    }
+
 
 }

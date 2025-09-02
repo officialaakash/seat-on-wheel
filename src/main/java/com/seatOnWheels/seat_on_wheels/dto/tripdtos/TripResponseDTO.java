@@ -1,4 +1,4 @@
-package com.seatOnWheels.seat_on_wheels.dto.response;
+package com.seatOnWheels.seat_on_wheels.dto.tripdtos;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.UUID;
 
@@ -16,6 +17,9 @@ import java.util.UUID;
 public class TripResponseDTO {
 
     private UUID id;
+
+    private UUID tenantId;
+
 
     private String pickupCity;
     private String dropCity;
@@ -34,6 +38,9 @@ public class TripResponseDTO {
     private String carModel;
     private String vehicleNumber;
 
-    private UUID tenantId;
     private String ownerName;
+
+    private LocalDateTime createdAt;
+
+    private String createdBy;
 }

@@ -1,4 +1,4 @@
-package com.seatOnWheels.seat_on_wheels.dto.response;
+package com.seatOnWheels.seat_on_wheels.dto.commondtos;
 
 import lombok.Builder;
 import lombok.Data;

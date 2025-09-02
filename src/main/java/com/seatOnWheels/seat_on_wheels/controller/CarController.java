@@ -1,8 +1,9 @@
 package com.seatOnWheels.seat_on_wheels.controller;
 
-import com.seatOnWheels.seat_on_wheels.dto.request.CarRequestDTO;
-import com.seatOnWheels.seat_on_wheels.dto.response.CarResponseDTO;
-import com.seatOnWheels.seat_on_wheels.dto.response.PaginatedResponseDTO;
+import com.seatOnWheels.seat_on_wheels.dto.cardtos.CarRequestDTO;
+import com.seatOnWheels.seat_on_wheels.dto.cardtos.CarResponseDTO;
+import com.seatOnWheels.seat_on_wheels.dto.cardtos.CarUpdateDTO;
+import com.seatOnWheels.seat_on_wheels.dto.commondtos.PaginatedResponseDTO;
 import com.seatOnWheels.seat_on_wheels.security.CustomUserDetails;
 import com.seatOnWheels.seat_on_wheels.service.interfaces.CarService;
 import jakarta.validation.Valid;
@@ -20,7 +21,7 @@ import static com.seatOnWheels.seat_on_wheels.util.Constants.*;
 @RequestMapping("/api/v1/car")
 public class CarController {
 
-    private CarService carService;
+    private final CarService carService;
 
     @Autowired
     public CarController(CarService carService) {
@@ -31,7 +32,7 @@ public class CarController {
     public ResponseEntity<CarResponseDTO> addCar(@Valid @RequestBody CarRequestDTO carRequestDTO,
                                                  @AuthenticationPrincipal CustomUserDetails userDetails){
         UUID ownerId = userDetails.getId();
-        return new ResponseEntity<CarResponseDTO>(carService.addCar(carRequestDTO,ownerId),HttpStatus.CREATED);
+        return new ResponseEntity<>(carService.addCar(carRequestDTO, ownerId), HttpStatus.CREATED);
     }
 
     @GetMapping()
@@ -43,6 +44,7 @@ public class CarController {
         return ResponseEntity.ok(carService.getCars(pageNumber,pageSize,sortBy));
     }
 
+
     @GetMapping("/owner")
     public ResponseEntity<PaginatedResponseDTO<CarResponseDTO>> getCarsByOwner(
             @RequestParam(defaultValue = DEFAULT_PAGE_NUMBER ) Integer pageNumber,
@@ -50,8 +52,21 @@ public class CarController {
             @RequestParam(defaultValue = DEFAULT_SORT_BY) String sortBy,
             @AuthenticationPrincipal CustomUserDetails userDetails)
     {
-    UUID ownerID = userDetails.getId();
-    return ResponseEntity.ok(carService.getCarsByOwner(pageNumber,pageSize,sortBy,ownerID));
+        UUID tenantId = userDetails.getTenantId();
+        return ResponseEntity.ok(carService.getCarsByOwner(pageNumber,pageSize,sortBy,tenantId));
 
     }
+
+    @GetMapping("/{carId}")
+    public ResponseEntity<CarResponseDTO>getCarDetails(@Valid @PathVariable UUID carId
+    ){
+        return ResponseEntity.ok(carService.getCarDetails(carId));
+    }
+
+
+    @PutMapping("/update-car/{carId}")
+    public ResponseEntity<String> updateCarDetails(@PathVariable UUID carId, @Valid @RequestBody CarUpdateDTO carUpdateDTO){
+        return ResponseEntity.ok(carService.updateCar(carUpdateDTO,carId));
+    }
+
 }

@@ -1,5 +1,6 @@
 package com.seatOnWheels.seat_on_wheels.entity;
 
+import com.seatOnWheels.seat_on_wheels.tenant.TenantAware;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
@@ -17,7 +18,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class SeatConfig {
+public class SeatConfig extends TenantAware {
 
     @Id
     @GeneratedValue

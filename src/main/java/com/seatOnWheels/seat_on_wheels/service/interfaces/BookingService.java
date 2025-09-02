@@ -1,40 +1,65 @@
 package com.seatOnWheels.seat_on_wheels.service.interfaces;
 
 
+import com.seatOnWheels.seat_on_wheels.dto.bookingdtos.OfflineBookingRequest;
+import com.seatOnWheels.seat_on_wheels.dto.bookingdtos.OnlineBookingRequest;
 
-import com.seatOnWheels.seat_on_wheels.dto.request.BookingRequestDTO;
-import com.seatOnWheels.seat_on_wheels.dto.response.BookingResponseDTO;
-import com.seatOnWheels.seat_on_wheels.dto.response.PaginatedResponseDTO;
+
+import com.seatOnWheels.seat_on_wheels.entity.Booking;
 
 import java.util.UUID;
 
 /**
- * Service interface for managing ride bookings.
+ * Service interface for handling seat bookings in the SeatOnWheels system.
+ * <p>
+ * Provides methods for:
+ * <ul>
+ *     <li>Customer online booking creation (via payment gateway)</li>
+ *     <li>Owner offline booking creation (cash now or later)</li>
+ *     <li>Marking a cash booking as paid</li>
+ *     <li>Cancelling bookings and releasing seats</li>
+ * </ul>
+ *
+ * All booking methods should enforce seat availability checks and
+ * database-level locks to prevent double booking.
+ *
+ * @author
  */
 public interface BookingService {
 
     /**
-     * Creates a booking for the given ride by a customer.
+     * Creates a new booking for a customer for an online payment flow.
      *
-     * @param requestDTO  the booking request containing ride ID and seat count
-     * @param customerId  the ID of the user booking the ride
-     * @return the created booking response
+     * @param request the online booking request containing trip, customer, passengers, and idempotency key
+     * @return the persisted {@link Booking} entity
+     * @throws IllegalStateException if seats are not available or duplicate idempotency key used
      */
-    BookingResponseDTO createBooking(BookingRequestDTO requestDTO, UUID customerId);
+    Booking createCustomerBooking(OnlineBookingRequest request);
 
     /**
-     * Returns a list of bookings made by the given customer.
+     * Creates a new booking for an owner for an offline payment flow.
      *
-     * @param customerId the customer ID
-     * @return list of booking responses
+     * @param request the offline booking request containing trip, owner, passengers, payment preference, and idempotency key
+     * @return the persisted {@link Booking} entity
+     * @throws IllegalStateException if seats are not available or duplicate idempotency key used
      */
-    PaginatedResponseDTO<BookingResponseDTO> getBookingsByCustomer(Integer pageNumber, Integer pageSize, String sortBy,UUID customerId);
+    Booking createOwnerBooking(OfflineBookingRequest request);
 
     /**
-     * Returns all bookings for rides posted by the given car owner.
+     * Marks a pending offline cash booking as paid and confirms it.
      *
-     * @param ownerId the car owner's ID
-     * @return list of bookings across all rides created by the owner
+     * @param bookingId the unique booking identifier
+     * @return the updated {@link Booking} with status {@code CONFIRMED}
+     * @throws IllegalStateException if not a cash booking or already paid/cancelled
      */
-    PaginatedResponseDTO<BookingResponseDTO> getBookingsForOwner(Integer pageNumber, Integer pageSize, String sortBy,UUID ownerId);
+    Booking markCashCollected(UUID bookingId);
+
+    /**
+     * Cancels an existing booking and releases the reserved seats.
+     *
+     * @param bookingId the unique booking identifier
+     * @return the updated {@link Booking} with status {@code CANCELLED}
+     * @throws IllegalStateException if booking not found
+     */
+    Booking cancelBooking(UUID bookingId);
 }

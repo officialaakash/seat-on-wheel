@@ -1,4 +1,4 @@
-package com.seatOnWheels.seat_on_wheels.dto.response;
+package com.seatOnWheels.seat_on_wheels.dto.userdtos;
 
 import com.seatOnWheels.seat_on_wheels.enums.UserRole;
 import lombok.AllArgsConstructor;
