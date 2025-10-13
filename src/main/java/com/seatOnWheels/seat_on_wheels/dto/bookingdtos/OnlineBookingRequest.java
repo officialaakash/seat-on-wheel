@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 public record OnlineBookingRequest(
+
         UUID tripId,
         UUID customerId,
         List<PassengerRequest> passengers,

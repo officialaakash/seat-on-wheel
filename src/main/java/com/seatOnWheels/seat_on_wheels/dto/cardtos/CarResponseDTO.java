@@ -19,6 +19,8 @@ public class CarResponseDTO {
 
     private UUID id;
 
+    private UUID ownerId;
+
     private UUID tenantId;
 
     private String brand;

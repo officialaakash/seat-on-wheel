@@ -32,6 +32,6 @@ public class TripSeat {
     private boolean available = true;
 
     @Version
-    private Long version;
+    private UUID version;
 }
 

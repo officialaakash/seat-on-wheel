@@ -29,6 +29,8 @@ public class Car extends TenantAware {
     @Column(columnDefinition = "UUID", updatable = false, nullable = false)
     private UUID id;
 
+
+
     private String brand;
 
     private String model;

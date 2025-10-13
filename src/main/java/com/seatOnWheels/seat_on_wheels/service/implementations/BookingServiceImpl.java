@@ -64,7 +64,7 @@ public class BookingServiceImpl implements BookingService {
                 .totalAmount(total)
                 .idempotencyKey(req.idempotencyKey())
                 .build();
-        bookingRepo.saveAndFlush(booking);
+        bookingRepo.saveAndFlush(booking);x
 
         Map<String, TripSeat> byCode = seats.stream().collect(Collectors.toMap(TripSeat::getSeatCode, s -> s));
         List<Passenger> passengers = new ArrayList<>();
@@ -184,4 +184,5 @@ public class BookingServiceImpl implements BookingService {
         booking.setStatus(BookingStatus.CANCELLED);
         return bookingRepo.save(booking);
     }
+
 }

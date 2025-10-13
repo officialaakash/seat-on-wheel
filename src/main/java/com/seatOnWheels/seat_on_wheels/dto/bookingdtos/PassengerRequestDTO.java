@@ -18,6 +18,6 @@ public class PassengerRequestDTO {
 
     private String gender;
 
-   private String seatCode;
+    private String seatCode;
 }
 
